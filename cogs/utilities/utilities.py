@@ -9,6 +9,7 @@ from urllib.parse import quote
 
 import aiohttp
 import discord
+import httpx
 from discord import app_commands
 from discord.ext import commands
 
@@ -195,6 +196,29 @@ class Utilities(commands.Cog):
                 f"{weight} lbs = **{(weight / 2.20462):.2f} kg**"
             )
 
+    # convert volume
+    @convert.command(
+        name="volume", description="Convert volumes between litres and gallons"
+    )
+    @app_commands.describe(
+        volume="The volume to convert",
+        to="Convert to gallons or litres?",
+    )
+    async def convert_volume(
+        self,
+        i: discord.Interaction,
+        volume: float,
+        to: Literal["Gallons", "Litres"],
+    ):
+        if to == "Gallons":
+            await i.response.send_message(
+                f"{volume} litres = **{(volume / 3.78541):.2f} gallons**"
+            )
+        else:
+            await i.response.send_message(
+                f"{volume} gallons = **{(volume * 3.78541):.2f} litres**"
+            )
+
     # convert currency
     @convert.command(
         name="currency", description="Convert currency from one to another"
@@ -309,7 +333,10 @@ class Utilities(commands.Cog):
 
         await i.response.defer()
 
-        translation = await translator.translate(text, dest=to, src=source)
+        try:
+            translation = await translator.translate(text, dest=to, src=source)
+        except httpx.ConnectTimeout:
+            raise RuntimeError()
         detected_lang_name = lang_dict.get(translation.src.lower(), "Unknown").title()
         output_lang_name = lang_dict.get(translation.dest.lower(), "Unknown").title()
 

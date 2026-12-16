@@ -534,7 +534,7 @@ class Utilities(commands.Cog):
             embed.add_field(name="Definition", value=definition, inline=False)
             embed.add_field(name="Example", value=example, inline=False)
             embed.set_author(
-                name=f"👍 {entry['thumbs_up']} | 👎 {entry['thumbs_down']}"
+                name=f"⬆️ {entry['thumbs_up']} | ⬇️ {entry['thumbs_down']}"
             )
 
             pages.append(embed)

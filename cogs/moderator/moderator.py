@@ -47,7 +47,7 @@ class Moderator(commands.Cog):
 
             show_author = discord.ui.Label(
                 text="Show you as author",
-                description="Whether to show your name and avatar as the author of the embed (default: no).",
+                description="Show your name and avatar as the author of the embed?",
                 component=discord.ui.Select(
                     options=[
                         discord.SelectOption(label="Yes"),
@@ -274,7 +274,7 @@ class Moderator(commands.Cog):
     @app_commands.checks.cooldown(2, 30, key=lambda i: i.channel)
     @app_commands.describe(
         role="The role to remove permissions from (default: @everyone)",
-        reason="Reason (optional)",
+        reason="Audit log reason (optional)",
     )
     async def disablethreads(
         self,
@@ -297,11 +297,10 @@ class Moderator(commands.Cog):
         overwrite.create_public_threads = False
         overwrite.create_private_threads = False
 
-        # reason string that appears in audit log
-        reason = reason or "disabled threads"
-
         await i.channel.set_permissions(
-            role, overwrite=overwrite, reason=f"{i.user.name}: {reason}"
+            role,
+            overwrite=overwrite,
+            reason=f"{i.user.name}: {reason or 'No reason specified'}",
         )
         await i.followup.send(
             f"✅ Disabled permissions for `{role.name}` to create public and private threads."
@@ -362,13 +361,15 @@ class Moderator(commands.Cog):
     @app_commands.checks.cooldown(2, 30, key=lambda i: i.channel)
     @app_commands.describe(
         role="The role to remove permissions from (default: @everyone)",
-        reason="The reason for locking the channel (optional)",
+        disablethreads="Also disable thread creation for this role (default: True)",
+        reason="Audit log reason for locking the channel (optional)",
         silent="Keep the lock message private (default: False)",
     )
     async def lock(
         self,
         i: discord.Interaction,
         role: discord.Role | None = None,
+        disablethreads: bool = True,
         reason: str | None = None,
         silent: bool = False,
     ):
@@ -380,17 +381,13 @@ class Moderator(commands.Cog):
         except AttributeError:
             raise RuntimeError("This command cannot be used on a thread.")
 
-        if (
-            overwrite.send_messages
-            is overwrite.create_public_threads
-            is overwrite.create_private_threads
-            is False
-        ):
-            raise RuntimeError(f"This channel is already locked for `{role.name}`.")
+        if overwrite.send_messages is False:
+            raise RuntimeError(f"This channel is already read-only for `{role.name}`.")
 
         overwrite.send_messages = False
-        overwrite.create_public_threads = False
-        overwrite.create_private_threads = False
+        if disablethreads:
+            overwrite.create_public_threads = False
+            overwrite.create_private_threads = False
 
         # reason string that appears in audit log
         log_reason = reason or f"{i.user.name}: No reason specified"
@@ -414,12 +411,13 @@ class Moderator(commands.Cog):
         if not silent:
             await i.channel.send(embed=embed)
         await i.followup.send(
-            f"✅ Removed permissions for `{role.name}` to send messages and create threads in this channel."
+            f"✅ Removed permissions for `{role.name}` to send messages{' and create threads' if disablethreads else ''} in this channel."
         )
 
     # unlock
     @app_commands.command(
-        name="unlock", description="Undo the lock command (allow users to message)"
+        name="unlock",
+        description="Undo the lock command (allow users to send messages)",
     )
     @app_commands.default_permissions(manage_roles=True)
     @app_commands.checks.has_permissions(manage_roles=True)
@@ -427,13 +425,15 @@ class Moderator(commands.Cog):
     @app_commands.checks.cooldown(2, 30, key=lambda i: i.channel)
     @app_commands.describe(
         role="The role to reset permissions for (default: @everyone)",
-        reason="The reason for unlocking the channel (optional)",
+        resetthreads="Reset thread creation permissions (default: True)",
+        reason="Audit log reason for unlocking the channel (optional)",
         silent="Keep the unlock message private (default: False)",
     )
     async def unlock(
         self,
         i: discord.Interaction,
         role: discord.Role | None = None,
+        resetthreads: bool = True,
         reason: str | None = None,
         silent: bool = False,
     ):
@@ -445,17 +445,13 @@ class Moderator(commands.Cog):
         except AttributeError:
             raise RuntimeError("This command cannot be used on a thread.")
 
-        if (
-            overwrite.send_messages
-            is overwrite.create_public_threads
-            is overwrite.create_private_threads
-            in (None, True)
-        ):
+        if overwrite.send_messages in (None, True):
             raise RuntimeError(f"This channel is already unlocked for `{role.name}`.")
 
         overwrite.send_messages = None
-        overwrite.create_public_threads = None
-        overwrite.create_private_threads = None
+        if resetthreads:
+            overwrite.create_public_threads = None
+            overwrite.create_private_threads = None
 
         # reason string that appears in audit log
         log_reason = reason or f"{i.user.name}: No reason specified"
@@ -484,7 +480,7 @@ class Moderator(commands.Cog):
         if not silent:
             await i.channel.send(embed=embed)
         await i.followup.send(
-            f"✅ Reset permissions for `{role.name}` to send messages and create threads in this channel."
+            f"✅ Reset permissions for `{role.name}` to send messages{' and create threads' if resetthreads else ''} in this channel."
         )
 
     # timeout
@@ -598,9 +594,6 @@ class Moderator(commands.Cog):
 
         await i.response.defer(ephemeral=silent)
 
-        # reason string that appears in audit log
-        log_reason = reason or f"{i.user.name}: No reason specified"
-
         try:
             if not silent:
                 dm_embed = Embed(
@@ -617,7 +610,7 @@ class Moderator(commands.Cog):
         try:
             await i.guild.ban(
                 user,
-                reason=log_reason,
+                reason=f"{i.user.name}: {reason or 'No reason specified'}",
                 delete_message_seconds=delete_days * 86400 + delete_hours * 3600,
             )
         except discord.Forbidden:
@@ -629,9 +622,11 @@ class Moderator(commands.Cog):
             color=self.bot.colour,
         )
         embed.add_field(name="Reason", value=reason, inline=False)
-        if delete_days:
+        if delete_days or delete_hours:
             embed.add_field(
-                name="Messages Deleted", value=f"{delete_days} days", inline=False
+                name="Messages Deleted",
+                value=f"{delete_days} days, {delete_hours} hours",
+                inline=False,
             )
 
         await i.followup.send(embed=embed)

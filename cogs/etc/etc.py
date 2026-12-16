@@ -39,7 +39,7 @@ class Etc(commands.Cog):
                     self.bot.logger.error(
                         f"Failed to post guild count to top.gg (status {r.status}):\n{await r.text()}"
                     )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             self.bot.logger.error(f"Failed to post guild count to top.gg:\n{e}")
 
     @commands.Cog.listener()
@@ -86,7 +86,7 @@ class Etc(commands.Cog):
         importlib.reload(module)
         await ctx.reply("✅ Reloaded successfully.")
 
-    @commands.command(aliases=["u"])
+    @commands.command(aliases=["u", "up"])
     @commands.is_owner()
     async def update(self, ctx: commands.Context):
         # Requires git to be configured on server
@@ -116,6 +116,7 @@ class Etc(commands.Cog):
             return
 
         await ctx.invoke(self.bot.get_command("reload"))
+        await ctx.invoke(self.bot.get_command("jsk sync"))
 
     @commands.command()
     @commands.is_owner()

@@ -438,6 +438,8 @@ class Utilities(commands.Cog):
 
     # create emoji
     @app_commands.command(name="emoji", description="Create an emoji from a link")
+    @app_commands.allowed_installs(guilds=True, users=False)
+    @app_commands.allowed_contexts(guilds=True, dms=False, private_channels=False)
     @app_commands.default_permissions(create_expressions=True)
     @app_commands.checks.has_permissions(create_expressions=True)
     @app_commands.checks.bot_has_permissions(create_expressions=True)

@@ -88,7 +88,7 @@ class Etc(commands.Cog):
 
     @commands.command(aliases=["u", "up"])
     @commands.is_owner()
-    async def update(self, ctx: commands.Context):
+    async def update(self, ctx: commands.Context, sync: str | None = None):
         # Requires git to be configured on server
         await ctx.reply("Pulling from `origin main`...")
 
@@ -116,7 +116,8 @@ class Etc(commands.Cog):
             return
 
         await ctx.invoke(self.bot.get_command("reload"))
-        await ctx.invoke(self.bot.get_command("jsk sync"))
+        if sync.lower() == "sync":
+            await ctx.invoke(self.bot.get_command("jsk sync"))
 
     @commands.command()
     @commands.is_owner()

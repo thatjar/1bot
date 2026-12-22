@@ -1,7 +1,7 @@
 import discord
 import googletrans
 
-translator = googletrans.Translator()
+translator = googletrans.Translator(raise_exception=True)
 lang_dict = googletrans.LANGUAGES
 
 

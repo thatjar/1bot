@@ -279,7 +279,11 @@ class Fun(commands.Cog):
         embed = Embed(
             colour=self.bot.colour,
         )
-        embed.add_field(name="Your question:", value=question, inline=False)
+        embed.add_field(
+            name="Your question:",
+            value=question if len(question) <= 1024 else question[:1021] + "...",
+            inline=False,
+        )
         embed.add_field(name="The Magic 8Ball says:", value=f"🎱 ||{fortune}||")
         await i.response.send_message(embed=embed)
 
@@ -300,7 +304,7 @@ class Fun(commands.Cog):
     async def dice(
         self, i: discord.Interaction, number: app_commands.Range[int, 1, 6] = 1
     ):
-        rolls = random.sample(range(1, 7), number)
+        rolls = [random.randint(1, 6) for _ in range(number)]
         await i.response.send_message(
             f"🎲 Rolled {number} {'die' if number == 1 else 'dice'}:\n **{', '.join([str(r) for r in rolls])}**"
         )
@@ -353,14 +357,18 @@ class Fun(commands.Cog):
     @app_commands.checks.cooldown(1, 10, key=lambda i: i.channel)
     async def dog(self, i: discord.Interaction):
         await i.response.defer()
-        async with self.bot.session.get("https://some-random-api.com/animal/dog") as r:
+        async with self.bot.session.get("https://random.dog/woof.json") as r:
             if not r.ok:
                 raise RuntimeError()
-            json = await r.json()
+            img_json = await r.json()
+        async with self.bot.session.get("https://dogapi.dog/api/facts") as r:
+            if not r.ok:
+                raise RuntimeError()
+            fact_json = await r.json()
 
         embed = Embed(colour=self.bot.colour)
-        embed.set_image(url=json["image"])
-        embed.set_footer(text="Dog fact: " + json["fact"])
+        embed.set_image(url=img_json["url"])
+        embed.set_footer(text="Dog fact: " + fact_json["facts"][0])
         await i.followup.send(embed=embed)
 
     # cat
@@ -368,14 +376,18 @@ class Fun(commands.Cog):
     @app_commands.checks.cooldown(1, 10, key=lambda i: i.channel)
     async def cat(self, i: discord.Interaction):
         await i.response.defer()
-        async with self.bot.session.get("https://some-random-api.com/animal/cat") as r:
+        async with self.bot.session.get("https://random.cat/api/random") as r:
             if not r.ok:
                 raise RuntimeError()
-            json = await r.json()
+            img_json = await r.json()
+        async with self.bot.session.get("https://catfact.ninja/fact") as r:
+            if not r.ok:
+                raise RuntimeError()
+            fact_json = await r.json()
 
         embed = Embed(colour=self.bot.colour)
-        embed.set_image(url=json["image"])
-        embed.set_footer(text="Cat fact: " + json["fact"])
+        embed.set_image(url=img_json["url"])
+        embed.set_footer(text="Cat fact: " + fact_json["fact"])
         await i.followup.send(embed=embed)
 
     # panda
@@ -450,6 +462,7 @@ class Fun(commands.Cog):
     async def xkcd(
         self, i: discord.Interaction, mode: Literal["random", "latest"] = "random"
     ):
+        await i.response.defer()
         async with self.bot.session.get("https://xkcd.com/info.0.json") as r:
             if not r.ok:
                 raise RuntimeError()
@@ -472,7 +485,7 @@ class Fun(commands.Cog):
             colour=self.bot.colour,
         )
         embed.set_image(url=json["img"])
-        await i.response.send_message(embed=embed)
+        await i.followup.send(embed=embed)
 
     # get non-nsfw reddit post
     @staticmethod

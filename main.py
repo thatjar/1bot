@@ -52,7 +52,9 @@ class OneBot(commands.AutoShardedBot):
 
     async def on_connect(self) -> None:
         self.user: discord.ClientUser
-        self.logger.info(f"Connected: {self.user} ({self.user.id})...")
+        self.logger.info(
+            f"Connected as {self.user} ({self.user.id}), preparing Bot data..."
+        )
 
     async def on_ready(self) -> None:
         self.logger.info("Ready: Client is now fully initialised.")
@@ -71,14 +73,15 @@ class OneBot(commands.AutoShardedBot):
 bot = OneBot()
 
 if __name__ == "__main__":
-    # Set logging levels
     level = logging.DEBUG if config.get("debug") else logging.WARNING
 
-    logging.getLogger("httpx").setLevel(level)
+    # set up logging for libraries
+    logging.getLogger("httpx").setLevel(level)  # weird exception for some reason
     loggers = [logging.getLogger(name) for name in logging.root.manager.loggerDict]
     for logger in loggers:
         logger.setLevel(level)
 
+    # debug level to print all logs from the bot itself
     bot.logger.setLevel(logging.DEBUG)
 
     bot.run(config["token"], root_logger=True)

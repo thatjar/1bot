@@ -116,7 +116,7 @@ class Etc(commands.Cog):
             return
 
         await ctx.invoke(self.bot.get_command("reload"))
-        if sync.lower() == "sync":
+        if sync is not None and sync.lower() == "sync":
             await ctx.invoke(self.bot.get_command("jsk sync"))
 
     @commands.command()
